@@ -30,3 +30,41 @@ li { margin-bottom: 8px; }
 li small { display: block; color: #bdd0ca; }
 audio { display: block; width: 100%; margin-top: 8px; }
 @media (max-width: 740px) { #desk { grid-template-columns: 1fr; } header, main { padding: 16px; } }
+
+/* 新稿复排向导与交棒闸 */
+.redraft-wizard { margin: 14px 0; padding: 0 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.redraft-wizard > summary { cursor: pointer; padding: 14px 0; font-size: 18px; font-weight: 700; color: var(--accent); }
+.redraft-body { padding-bottom: 18px; }
+.redraft-intro { color: #bdd0ca; max-width: 900px; }
+.redraft-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.redraft-grid label { margin-bottom: 0; }
+#rd-script { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.redraft-plan { margin-top: 12px; }
+.rd-plan-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.rd-plan-box p { margin: 6px 0 0; color: #cfe0da; }
+.rd-ambiguous { border-color: #d9a441; background: #2a2416; }
+.rd-ambiguous strong { color: #f0c674; }
+.rd-resolved { border-color: #3f6b5c; }
+.rd-gate-title { color: #f0c674 !important; font-weight: 700; }
+.rd-gate-card { border: 1px solid #d9a441; border-left-width: 4px; border-radius: 8px; padding: 10px 12px; margin: 8px 0; background: #241f14; }
+.rd-gate-card strong { color: #f0c674; }
+.rd-gate-text { font-size: 17px; margin: 4px 0; }
+.rd-gate-card small, .rd-twin-note { display: block; color: #cdbb8f; margin-top: 4px; }
+.rd-mapping { margin-top: 8px; }
+.rd-mapping ol { max-height: 220px; overflow: auto; }
+.rd-create-btn { border-color: var(--accent); color: #0f201c; background: var(--accent); font-weight: 700; }
+.redraft-open { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.redraft-open label { margin-bottom: 0; min-width: 260px; flex: 1; }
+.redraft-banner { border-radius: 10px; padding: 12px 14px; margin: 10px 0 14px; border: 1px solid var(--line); }
+.redraft-banner.is-waiting { border-color: #d9a441; background: #2a2416; }
+.redraft-banner.is-released { border-color: #3f6b5c; background: #16261f; }
+.redraft-banner strong { font-size: 16px; }
+.rd-banner-meta { color: #cfe0da; font-size: 13px; margin: 4px 0 8px; word-break: break-all; }
+.rd-gate-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; }
+.rd-gate-mark { font-weight: 700; }
+.rd-gate-row.is-pending .rd-gate-mark { color: #f0c674; }
+.rd-gate-row.is-done .rd-gate-mark { color: var(--accent); }
+.rd-gate-row small { display: block; color: #bdd0ca; }
+.rd-banner-actions { margin-top: 8px; }
+button.rd-gate-button { border-color: #d9a441; color: #f0c674; font-weight: 700; }
+@media (max-width: 740px) { .redraft-grid { grid-template-columns: 1fr; } }

@@ -44,6 +44,13 @@ class Store:
         with self.connection() as db:
             return self.fetch(db, room_id)
 
+    def list_rooms(self):
+        with self.connection() as db:
+            rows = db.execute("SELECT body FROM rooms ORDER BY rowid").fetchall()
+        rooms = [json.loads(row[0]) for row in rows]
+        from practiceturn.redraft import room_summary
+        return [room_summary(room) for room in rooms]
+
     def change(self, room_id, revision, operation):
         with self.connection(write=True) as db:
             room = self.fetch(db, room_id)

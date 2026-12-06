@@ -35,6 +35,17 @@ class Scene:
 class Script:
     def __init__(self, path: Path):
         self.public = json.loads(path.read_text(encoding="utf-8"))
+        self._build()
+
+    @classmethod
+    def from_public(cls, public):
+        """Build and validate a script from an in-memory document (e.g. a snapshot)."""
+        script = cls.__new__(cls)
+        script.public = public
+        script._build()
+        return script
+
+    def _build(self):
         self.roles = self.public["roles"]
         self.scenes = {}
         if not self.roles or not self.public["scenes"]:

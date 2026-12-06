@@ -1,4 +1,5 @@
 import { setupProduction } from "./production.js";
+import { renderRedraftBanner, setupRedraft } from "./redraft.js";
 
 const byId = id => document.getElementById(id);
 const labels = {active: "进行中", paused: "已暂停", finished: "已排完", archived: "已封存"};
@@ -9,6 +10,7 @@ let recording;
 let draft;
 let pending;
 let busy = false;
+let redraftApi = null;
 
 async function request(path, data) {
   const options = data === undefined ? {} : data instanceof Blob
@@ -19,6 +21,9 @@ async function request(path, data) {
   if (!response.ok) {
     const error = new Error(result.error);
     error.status = response.status;
+    error.body = result;
+    // Redraft ambiguity/conflict plans are returned alongside the error.
+    if (result.plan) error.plan = result.plan;
     throw error;
   }
   return result;
@@ -64,8 +69,27 @@ function guarded(run) {
   };
 }
 
+function roomScript() {
+  // A redraft room owns the exact new-draft document it was created with;
+  // legacy rooms without a snapshot use the server's current script.
+  return room?.script ?? script;
+}
+
 function selectedScene() {
-  return script.scenes.find(scene => scene.id === room.scene);
+  return roomScript().scenes.find(scene => scene.id === room.scene);
+}
+
+async function openRoomById(id) {
+  silence();
+  discardDraft();
+  byId("reading").value = "";
+  room = await request(roomPath(id));
+  byId("scene").value = room.scene;
+  setRoles();
+  byId("role").value = room.role;
+  location.hash = room.id;
+  await render();
+  return room;
 }
 
 function setRoles() {
@@ -143,29 +167,36 @@ async function render() {
   byId("desk").hidden = false;
   const scene = selectedScene();
   byId("take").textContent = scene.title + " · 第 " + room.take + " 次 · " + labels[room.status];
+  renderRedraftBanner(byId("redraft-banner"), room, openRoomById);
   byId("pause").textContent = room.status === "paused" ? "继续" : "暂停";
   byId("pause").disabled = !["active", "paused"].includes(room.status);
   byId("suggest").disabled = room.status !== "active";
   byId("record").disabled = room.status !== "active" && !recording;
   byId("matches").replaceChildren();
+  const pendingGateIds = new Set((room.redraft?.gates || []).filter(gate => !gate.done).map(gate => gate.line_id));
   const actorLines = room.available.filter(line => line.role === room.role);
-  byId("samples").replaceChildren(...actorLines.map(line => button("选读 " + line.text, () => {
-    byId("reading").value = line.text;
-    byId("matches").replaceChildren();
-  })));
+  byId("samples").replaceChildren(...actorLines.map(line => button(
+    (pendingGateIds.has(line.id) ? "【新稿待补】" : "") + "选读 " + line.text, () => {
+      byId("reading").value = line.text;
+      byId("matches").replaceChildren();
+    })));
   const partners = room.available.filter(line => line.role !== room.role);
-  byId("partners").replaceChildren(...partners.map(line => button(
-    "播放 " + line.role + " · " + (line.hint || line.text),
-    guarded(async () => {
-      const event = await mutate("partner", {line_id: line.id});
-      silence();
-      cuePlayer.src = roomPath() + "/audio/" + event.id;
-      const played = cuePlayer.play().then(() => true, () => false);
-      cueVoice(event.hint || event.text);
-      await render();
-      show(await played ? "已接对手句 " + event.line_id : "浏览器未播放提示音。可在历次回听中重试。");
-    })
-  )));
+  byId("partners").replaceChildren(...partners.map(line => {
+    const isGate = pendingGateIds.has(line.id);
+    const element = button(
+      (isGate ? "【新稿新增 · 必补】" : "") + "播放 " + line.role + " · " + (line.hint || line.text),
+      guarded(async () => {
+        const event = await mutate("partner", {line_id: line.id});
+        silence();
+        cuePlayer.src = roomPath() + "/audio/" + event.id;
+        const played = cuePlayer.play().then(() => true, () => false);
+        cueVoice(event.hint || event.text);
+        await render();
+        show(await played ? "已接对手句 " + event.line_id : "浏览器未播放提示音。可在历次回听中重试。");
+      }));
+    if (isGate) element.classList.add("rd-gate-button");
+    return element;
+  }));
   if (!partners.length) byId("partners").textContent = "当前没有可接的对手句。";
   const hintSelect = byId("hint-line");
   const previous = hintSelect.value;
@@ -209,6 +240,7 @@ byId("setup").addEventListener("submit", guarded(async () => {
   room = next;
   location.hash = room.id;
   await render();
+  redraftApi?.refresh();
   show("现在排练 " + room.role + "。");
 }));
 byId("scene").addEventListener("change", setRoles);
@@ -306,13 +338,10 @@ try {
   setupProduction(() => ({ script, current: room?.scene ?? byId("scene").value, roomId: room?.id }));
   byId("scene").replaceChildren(...script.scenes.map(scene => new Option(scene.title, scene.id)));
   setRoles();
+  redraftApi = setupRedraft({ request, openRoom: openRoomById, notify: show });
   const id = location.hash.slice(1);
   if (/^[a-f0-9]{32}$/.test(id)) {
-    room = await request(roomPath(id));
-    byId("scene").value = room.scene;
-    setRoles();
-    byId("role").value = room.role;
-    await render();
+    await openRoomById(id);
     show("已恢复 " + room.role + " 的排练。");
   }
 } catch (error) {

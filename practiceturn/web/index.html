@@ -17,6 +17,30 @@
       <button>开始排练</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
+    <details id="redraft-wizard" class="redraft-wizard">
+      <summary>用新稿从旧交棒另存复排</summary>
+      <div class="redraft-body">
+        <p class="redraft-intro">选择一个旧排练轮次和其中的指定交棒，粘贴导演的新稿 JSON。系统会把旧交棒对应到新稿：同文两句只承认能明确对应的一句；目标前新增的必要对手词会按编号标出，补完才放行。另存的复排仍走下方原有接话入口，旧轮次和录音不受影响。</p>
+        <div class="redraft-grid">
+          <label>旧排练（可单独打开）<select id="rd-room"></select></label>
+          <label>指定交棒（旧轮次中的事件）<select id="rd-anchor"></select></label>
+        </div>
+        <label>新稿 JSON（与 show.json 同格式）<textarea id="rd-script" rows="8" spellcheck="false" placeholder='{"title":"末班船（新稿）","roles":{"灯塔员":"宁",...},"scenes":[{"id":"jetty","lines":[...]}]}'></textarea></label>
+        <div class="actions">
+          <button type="button" id="rd-file">载入新稿文件…</button>
+          <input type="file" id="rd-file-input" accept=".json,application/json" hidden>
+          <button type="button" id="rd-plan">分析对应与新增句</button>
+        </div>
+        <div id="rd-plan-result" class="redraft-plan" aria-live="polite"></div>
+        <div class="actions" id="rd-create-row" hidden>
+          <button type="button" id="rd-create" class="rd-create-btn">另存为复排并从交棒接续</button>
+        </div>
+        <div class="redraft-open">
+          <label>打开已有排练<select id="rd-open"></select></label>
+          <button type="button" id="rd-open-btn">打开选中排练</button>
+        </div>
+      </div>
+    </details>
     <nav class="production-nav" aria-label="现场准备">
       <button type="button" data-production="stage">走位图和角色页</button>
       <button type="button" data-production="calls">排练集合单</button>
@@ -29,6 +53,7 @@
     <div id="desk" hidden>
       <section class="current">
         <h2 id="take"></h2>
+        <div id="redraft-banner" hidden></div>
         <div class="actions">
           <button id="pause">暂停</button>
           <button id="restart">从场首重演</button>
